@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { formatInterval, TIME_ZONE, type Schedule } from '../domain/schedule'
 import CapacityCell from './CapacityCell.vue'
 
 const props = defineProps<{ days: Schedule['days']; highlightedSlotId: number | null }>()
-const selectedKey = ref(props.days[0]?.key)
+const selectedKey = defineModel<string>()
 const selectedDay = computed(
   () => props.days.find((day) => day.key === selectedKey.value) ?? props.days[0],
 )
@@ -59,9 +59,6 @@ const selectedDay = computed(
   min-width: max-content;
   font-size: var(--cell-font);
 }
-.days .v-btn[aria-pressed='false'] {
-  color: rgb(var(--v-theme-primary));
-}
 .day-list {
   width: 100%;
   text-align: left;
@@ -70,17 +67,18 @@ const selectedDay = computed(
 }
 .day-list th,
 .day-list td {
-  height: clamp(44px, 5.1dvh, 54px);
+  height: clamp(42px, 5dvh, 54px);
   padding: 4px var(--inner-padding);
   border-bottom: 1px solid rgb(var(--v-theme-divider));
 }
 .day-list th:first-child {
-  width: 39%;
+  width: 37%;
 }
 .day-list thead th {
   font-weight: 800;
 }
 .day-list tbody th {
+  font-size: 1.05em;
   font-weight: 600;
 }
 .day-list .changed th {

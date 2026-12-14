@@ -12,9 +12,9 @@ defineProps<{ change: LatestChange | null }>()
     <h2><v-icon :icon="mdiPulse" /> Latest change</h2>
     <template v-if="change">
       <span class="received-at">{{ formatClock(change.receivedAt) }} {{ TIME_ZONE }}</span>
-      <span class="interval"
-        >{{ formatDay(change.slot.startTime) }} · {{ formatInterval(change.slot) }}</span
-      >
+      <span class="interval">
+        {{ formatDay(change.slot.startTime) }} · <span>{{ formatInterval(change.slot) }}</span>
+      </span>
       <CapacityCell :time-slot="change.slot" compact />
     </template>
     <span v-else class="interval">Waiting for the first change</span>
@@ -38,6 +38,10 @@ h2 {
   gap: 0.5em;
   font-size: 1.05em;
   font-weight: 800;
+}
+h2,
+.interval span {
+  white-space: nowrap;
 }
 .v-icon {
   font-size: 1.9em;

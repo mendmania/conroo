@@ -77,7 +77,7 @@ export function buildSchedule(slots: TimeSlot[]) {
   return {
     range:
       first && last
-        ? rangeFormat.formatRange(first.startTime, last.startTime).replaceAll('\u2009', '')
+        ? rangeFormat.formatRange(first.startTime, last.startTime).replace(/^(\d+)\s*–\s*/, '$1–')
         : '',
     days: Array.from(days.values()),
     rows: Array.from(rows.values()).sort((a, b) => a.interval.localeCompare(b.interval)),

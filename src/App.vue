@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import { mdiCalendarBlankOutline, mdiCalendarRemoveOutline, mdiCloudOffOutline } from '@mdi/js'
 import AppHeader from './components/AppHeader.vue'
@@ -20,6 +20,7 @@ const {
   retry,
 } = useTimeSlots()
 const { mdAndUp } = useDisplay()
+const selectedDayKey = ref<string>()
 const schedule = computed(() => buildSchedule(slots.value))
 </script>
 
@@ -65,7 +66,12 @@ const schedule = computed(() => buildSchedule(slots.value))
           :schedule="schedule"
           :highlighted-slot-id="highlightedSlotId"
         />
-        <ScheduleDayList v-else :days="schedule.days" :highlighted-slot-id="highlightedSlotId" />
+        <ScheduleDayList
+          v-else
+          v-model="selectedDayKey"
+          :days="schedule.days"
+          :highlighted-slot-id="highlightedSlotId"
+        />
 
         <footer class="legend" aria-label="Capacity legend">
           <strong>Current / maximum</strong>
@@ -92,8 +98,9 @@ const schedule = computed(() => buildSchedule(slots.value))
 .date-range {
   display: flex;
   align-items: center;
+  text-wrap: balance;
   gap: 0.44em;
-  font-size: clamp(26px, 2.6vw, 40px);
+  font-size: clamp(26px, 3.2vw, 48px);
   line-height: 1.22;
   letter-spacing: -0.028em;
   font-weight: 800;
@@ -151,8 +158,8 @@ const schedule = computed(() => buildSchedule(slots.value))
 }
 @media (max-width: 959.98px) {
   h1 {
-    margin: 14px var(--inner-padding) 6px;
-    font-size: clamp(26px, 7.4vw, 32px);
+    margin: 14px var(--inner-padding) 8px;
+    font-size: clamp(26px, 8vw, 32px);
     line-height: 1.24;
     font-weight: 800;
     letter-spacing: -0.02em;
@@ -163,10 +170,10 @@ const schedule = computed(() => buildSchedule(slots.value))
     min-height: auto;
     padding: 0;
     margin-bottom: 16px;
-    gap: 18px;
+    gap: 20px;
   }
   .date-range {
-    font-size: 1.1em;
+    font-size: 1.2em;
     font-weight: 600;
     letter-spacing: 0;
     color: rgb(var(--v-theme-secondary));
@@ -178,7 +185,7 @@ const schedule = computed(() => buildSchedule(slots.value))
   .legend {
     justify-content: space-evenly;
     gap: 6px;
-    min-height: 68px;
+    min-height: 58px;
   }
   .legend strong {
     display: none;

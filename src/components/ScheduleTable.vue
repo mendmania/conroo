@@ -6,11 +6,9 @@ defineProps<{ schedule: Schedule; highlightedSlotId: number | null }>()
 </script>
 
 <template>
-  <v-table fixed-header class="schedule" :style="{ '--day-count': schedule.days.length }">
+  <v-table fixed-header class="schedule">
     <caption class="sr-only">
-      {{
-        schedule.range
-      }}
+      <span>{{ schedule.range }}</span>
       · Current / maximum
     </caption>
     <thead>
@@ -55,14 +53,11 @@ defineProps<{ schedule: Schedule; highlightedSlotId: number | null }>()
   border-bottom: 1px solid rgb(var(--v-theme-divider));
 }
 .schedule :deep(.v-table__wrapper) {
+  position: relative;
   max-height: max(
     55vh,
     calc(100dvh - var(--header-height) - var(--overview-height) - var(--legend-height))
   );
-}
-.schedule :deep(table) {
-  table-layout: fixed;
-  min-width: calc(8.9em + 150px * var(--day-count));
 }
 .schedule.v-table :deep(.v-table__wrapper > table > thead > tr > th) {
   background: rgb(var(--v-theme-table-header));

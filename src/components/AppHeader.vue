@@ -25,7 +25,7 @@ const labels: Record<ConnectionStatus, string> = {
         <v-icon :icon="status === 'disconnected' ? mdiAccessPointOff : mdiAccessPoint" />
         {{ labels[status] }}
       </span>
-      <span v-if="lastEventReceivedAt !== null" class="timestamp">
+      <span v-if="lastEventReceivedAt !== null" class="timestamp" title="Last valid event received">
         Last update {{ formatClock(lastEventReceivedAt) }} {{ TIME_ZONE }}
       </span>
     </div>
@@ -55,7 +55,7 @@ h1,
 }
 
 h1 {
-  font-size: clamp(20px, 1.7vw, 26px);
+  font-size: clamp(20px, 1.95vw, 30px);
   font-weight: 700;
   line-height: 1.1;
 }
@@ -65,7 +65,7 @@ h1 {
   gap: 9px;
   align-items: center;
   margin-left: auto;
-  font-size: clamp(16px, 1.4vw, 20px);
+  font-size: clamp(16px, 1.5vw, 24px);
   font-weight: 700;
 }
 
@@ -81,7 +81,7 @@ h1 {
   color: #ffd680;
 }
 .timestamp {
-  font-size: clamp(14px, 1.15vw, 17px);
+  font-size: clamp(14px, 1.3vw, 20px);
   font-weight: 500;
 }
 @media (max-width: 959.98px) {

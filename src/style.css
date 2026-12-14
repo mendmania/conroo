@@ -36,7 +36,7 @@ body,
   );
   --gutter: clamp(20px, 2vw, 32px);
   --inner-padding: clamp(12px, 1.45vw, 24px);
-  --cell-font: clamp(15px, 1.3vw, 20px);
+  --cell-font: clamp(15px, 1.45vw, 22px);
 }
 
 .page-width {

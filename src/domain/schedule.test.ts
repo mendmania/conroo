@@ -19,8 +19,9 @@ describe('buildSchedule', () => {
     const monday = slot(1, '2024-12-02T09:30Z')
     const tuesday = slot(2, '2024-12-03T08:15Z')
     const later = slot(3, '2024-12-03T09:30Z')
-    const { days, rows } = buildSchedule([later, monday, tuesday])
+    const { days, rows, range } = buildSchedule([later, monday, tuesday])
 
+    expect(range).toBe('2–3 December 2024')
     expect(days.map((day) => day.label)).toEqual(['Mon 2 Dec', 'Tue 3 Dec'])
     expect(days[1]?.slots).toEqual([tuesday, later])
     expect(rows.map((row) => row.interval)).toEqual(['08:15–08:45', '09:30–10:00'])

@@ -6,6 +6,7 @@ export default createVuetify({
   theme: {
     themes: {
       light: {
+        variables: { 'high-emphasis-opacity': 1 },
         colors: {
           primary: '#14005C',
           secondary: '#43337D',
@@ -15,12 +16,13 @@ export default createVuetify({
           'on-background': '#120B33',
           'on-surface': '#120B33',
           muted: '#625F75',
-          'table-header': '#F0EEF8',
+          'table-header': '#ECEAF7',
+          'on-table-header': '#120B33',
           divider: '#E3E3ED',
           track: '#E2E3EB',
-          'category-green': '#08785D',
-          'category-yellow': '#A15C00',
-          'category-red': '#BF3450',
+          'category-green': '#12873C',
+          'category-yellow': '#A96100',
+          'category-red': '#D31D45',
         },
       },
     },

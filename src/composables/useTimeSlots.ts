@@ -28,7 +28,7 @@ export function useTimeSlots() {
 
   function receiveUpdate(update: SlotUpdate) {
     const next = applySlotUpdate(slots.value, update)
-    if (next === slots.value && !slots.value.some((slot) => slot.id === update.id)) return
+    if (!next) return
 
     const receivedAt = Date.now()
     lastEventReceivedAt.value = receivedAt

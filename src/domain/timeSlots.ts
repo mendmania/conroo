@@ -68,10 +68,10 @@ export function parseTimeSlots(input: unknown): TimeSlot[] {
   return slots
 }
 
-export function applySlotUpdate(slots: TimeSlot[], update: SlotUpdate): TimeSlot[] {
+export function applySlotUpdate(slots: TimeSlot[], update: SlotUpdate): TimeSlot[] | null {
   const index = slots.findIndex((slot) => slot.id === update.id)
   const slot = slots[index]
-  if (!slot) return slots
+  if (!slot) return null
   const { currentCapacity, category } = update
   if (slot.currentCapacity === currentCapacity && slot.category === category) return slots
 

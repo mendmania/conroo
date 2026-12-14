@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { assert, describe, expect, it } from 'vitest'
 import { applySlotUpdate, parseSlotUpdate, parseTimeSlots } from './timeSlots'
 
 const morning = {
@@ -73,17 +73,30 @@ describe('parseSlotUpdate', () => {
 })
 
 describe('applySlotUpdate', () => {
+  it('applies a change to the category even when the count is unchanged', () => {
+    const slots = parseTimeSlots([later])
+    const update = { id: 1, currentCapacity: 20, category: 'red' } as const
+    expect(applySlotUpdate(slots, update)?.[0]).toMatchObject(update)
+  })
+
+  it('applies a change to the count even when the category is unchanged', () => {
+    const slots = parseTimeSlots([later])
+    const update = { id: 1, currentCapacity: 0, category: 'yellow' } as const
+    expect(applySlotUpdate(slots, update)?.[0]).toMatchObject(update)
+  })
+
   it('only replaces the matching slot and leaves the original untouched', () => {
     const slots = parseTimeSlots([morning, later])
     const next = applySlotUpdate(slots, { id: 1, currentCapacity: 28, category: 'red' })
+    assert.isNotNull(next)
     expect(next[0]).toBe(slots[0])
     expect(next[1]).toEqual({ ...slots[1], currentCapacity: 28, category: 'red' })
     expect(slots[1]).toMatchObject({ currentCapacity: 20, category: 'yellow' })
   })
 
-  it('reuses the original array for unknown IDs and repeated events', () => {
+  it('distinguishes unknown IDs from repeated events for a known slot', () => {
     const slots = parseTimeSlots([morning])
-    expect(applySlotUpdate(slots, { id: 1, currentCapacity: 1, category: 'red' })).toBe(slots)
+    expect(applySlotUpdate(slots, { id: 1, currentCapacity: 1, category: 'red' })).toBeNull()
     expect(applySlotUpdate(slots, { id: 0, currentCapacity: 0, category: 'green' })).toBe(slots)
   })
 })

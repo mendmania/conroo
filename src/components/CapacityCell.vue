@@ -30,14 +30,19 @@ defineProps<{ timeSlot: TimeSlot; compact?: boolean }>()
 <style scoped>
 .capacity {
   display: grid;
-  grid-template-columns: 1.1em 3.8em minmax(2.25rem, 1fr);
-  gap: clamp(8px, 0.95vw, 16px);
+  grid-template-columns: 1.1em 3.55em minmax(2.25rem, 1fr);
+  gap: clamp(8px, 0.8vw, 14px);
   align-items: center;
   font-size: var(--cell-font);
   line-height: 1.3;
 }
 .capacity .v-icon {
   font-size: 1.15em;
+}
+@media (max-width: 959.98px) {
+  .capacity {
+    gap: 0.75em;
+  }
 }
 .amount {
   color: rgb(var(--v-theme-muted));
