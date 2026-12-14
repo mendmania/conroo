@@ -1,0 +1,24 @@
+@font-face {
+  font-family: Manrope;
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');
+}
+
+html {
+  overflow-y: auto;
+}
+
+body,
+.v-application {
+  font-family: Manrope, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-synthesis: none;
+}
+
+.v-application .v-btn {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 700;
+}
