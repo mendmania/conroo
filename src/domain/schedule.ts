@@ -75,7 +75,10 @@ export function buildSchedule(slots: TimeSlot[]) {
   const first = chronological.at(0)
   const last = chronological.at(-1)
   return {
-    range: first && last ? rangeFormat.formatRange(first.startTime, last.startTime) : '',
+    range:
+      first && last
+        ? rangeFormat.formatRange(first.startTime, last.startTime).replaceAll('\u2009', '')
+        : '',
     days: Array.from(days.values()),
     rows: Array.from(rows.values()).sort((a, b) => a.interval.localeCompare(b.interval)),
   }

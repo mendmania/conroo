@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import { mdiPulse } from '@mdi/js'
+import { formatDay, formatInterval } from '../domain/schedule'
+import type { LatestChange } from '../composables/useTimeSlots'
+import CapacityCell from './CapacityCell.vue'
+
+defineProps<{ change: LatestChange | null }>()
+</script>
+
+<template>
+  <section aria-label="Latest change" class="latest" :class="{ waiting: !change }">
+    <h2><v-icon :icon="mdiPulse" /> Latest change</h2>
+    <template v-if="change">
+      <span class="interval"
+        >{{ formatDay(change.slot.startTime) }} · {{ formatInterval(change.slot) }}</span
+      >
+      <CapacityCell :time-slot="change.slot" compact />
+    </template>
+    <span v-else class="interval">Waiting for the first change</span>
+  </section>
+</template>
+
+<style scoped>
+.latest {
+  display: flex;
+  align-items: center;
+  gap: 1.1em;
+  background: rgb(var(--v-theme-highlight));
+  border-radius: 12px;
+  font-size: var(--cell-font);
+  font-weight: 600;
+  padding: 0.8em 1.25em;
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 1.05em;
+  font-weight: 800;
+}
+.v-icon {
+  font-size: 1.9em;
+}
+.interval {
+  border-left: 1px solid #14005c55;
+  padding-left: 1.1em;
+}
+.waiting {
+  color: rgb(var(--v-theme-muted));
+  background: #f7f7fa;
+}
+</style>
