@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useDisplay } from 'vuetify'
 import { mdiCalendarBlankOutline, mdiCalendarRemoveOutline, mdiCloudOffOutline } from '@mdi/js'
 import AppHeader from './components/AppHeader.vue'
 import LatestChange from './components/LatestChange.vue'
+import ScheduleDayList from './components/ScheduleDayList.vue'
 import ScheduleTable from './components/ScheduleTable.vue'
 import { categories } from './components/categories'
 import { useTimeSlots } from './composables/useTimeSlots'
@@ -17,6 +19,7 @@ const {
   highlightedSlotId,
   retry,
 } = useTimeSlots()
+const { mdAndUp } = useDisplay()
 const schedule = computed(() => buildSchedule(slots.value))
 </script>
 
@@ -27,6 +30,7 @@ const schedule = computed(() => buildSchedule(slots.value))
       :last-event-received-at="lastEventReceivedAt"
     />
     <v-main class="page-width">
+      <h1 v-if="!mdAndUp">Time slot capacity</h1>
       <div v-if="loadState === 'loading'" class="loading" role="status">
         <span class="sr-only">Loading time slots…</span>
         <v-skeleton-loader type="heading, table-thead, table-tbody" aria-hidden="true" />
@@ -56,7 +60,12 @@ const schedule = computed(() => buildSchedule(slots.value))
           <LatestChange :change="latestChange" />
         </div>
 
-        <ScheduleTable :schedule="schedule" :highlighted-slot-id="highlightedSlotId" />
+        <ScheduleTable
+          v-if="mdAndUp"
+          :schedule="schedule"
+          :highlighted-slot-id="highlightedSlotId"
+        />
+        <ScheduleDayList v-else :days="schedule.days" :highlighted-slot-id="highlightedSlotId" />
 
         <footer class="legend" aria-label="Capacity legend">
           <strong>Current / maximum</strong>
@@ -139,5 +148,43 @@ const schedule = computed(() => buildSchedule(slots.value))
   gap: 12px;
   font-size: 14px;
   font-weight: 600;
+}
+@media (max-width: 959.98px) {
+  h1 {
+    margin: 14px var(--inner-padding) 6px;
+    font-size: clamp(26px, 7.4vw, 32px);
+    line-height: 1.24;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .overview {
+    align-items: stretch;
+    flex-direction: column;
+    min-height: auto;
+    padding: 0;
+    margin-bottom: 16px;
+    gap: 18px;
+  }
+  .date-range {
+    font-size: 1.1em;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: rgb(var(--v-theme-secondary));
+    margin-inline: var(--inner-padding);
+  }
+  .date-range .v-icon {
+    font-size: 1.3em;
+  }
+  .legend {
+    justify-content: space-evenly;
+    gap: 6px;
+    min-height: 68px;
+  }
+  .legend strong {
+    display: none;
+  }
+  .offline {
+    margin-bottom: 10px;
+  }
 }
 </style>

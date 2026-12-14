@@ -84,4 +84,20 @@ h1 {
   font-size: clamp(14px, 1.15vw, 17px);
   font-weight: 500;
 }
+@media (max-width: 959.98px) {
+  h1,
+  .timestamp {
+    display: none;
+  }
+  .logo {
+    width: clamp(106px, 35vw, 155px);
+  }
+  .connection {
+    gap: 6px;
+    font-size: var(--cell-font);
+  }
+  .connection .v-icon {
+    font-size: 1.6em;
+  }
+}
 </style>

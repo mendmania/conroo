@@ -72,6 +72,18 @@ body,
   }
 }
 
+@media (max-width: 959.98px) {
+  :root {
+    --header-height: 56px;
+    --gutter: clamp(12px, 3vw, 24px);
+    --inner-padding: clamp(6px, 2vw, 14px);
+    --cell-font: clamp(14px, 4.1vw, 17px);
+  }
+  .page-width {
+    max-width: 700px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .v-application *,
   .v-application *::before,

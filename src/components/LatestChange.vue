@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiPulse } from '@mdi/js'
-import { formatDay, formatInterval } from '../domain/schedule'
+import { formatDay, formatInterval, formatClock, TIME_ZONE } from '../domain/schedule'
 import type { LatestChange } from '../composables/useTimeSlots'
 import CapacityCell from './CapacityCell.vue'
 
@@ -11,6 +11,7 @@ defineProps<{ change: LatestChange | null }>()
   <section aria-label="Latest change" class="latest" :class="{ waiting: !change }">
     <h2><v-icon :icon="mdiPulse" /> Latest change</h2>
     <template v-if="change">
+      <span class="received-at">{{ formatClock(change.receivedAt) }} {{ TIME_ZONE }}</span>
       <span class="interval"
         >{{ formatDay(change.slot.startTime) }} · {{ formatInterval(change.slot) }}</span
       >
@@ -48,5 +49,46 @@ h2 {
 .waiting {
   color: rgb(var(--v-theme-muted));
   background: #f7f7fa;
+}
+.received-at {
+  display: none;
+}
+@media (max-width: 959.98px) {
+  .latest {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 10px 14px;
+    gap: 6px;
+    font-size: var(--cell-font);
+    border-radius: 9px;
+    min-height: 76px;
+  }
+  h2 {
+    gap: 0.35em;
+  }
+  .v-icon {
+    font-size: 1.5em;
+  }
+  .received-at {
+    display: block;
+    color: rgb(var(--v-theme-secondary));
+    font-size: 0.94em;
+  }
+  .interval {
+    padding: 0;
+    border: none;
+  }
+  .waiting .interval {
+    grid-column: 1 / -1;
+  }
+  .capacity {
+    justify-self: end;
+  }
+}
+@media (max-width: 359px) {
+  .latest {
+    padding-inline: 8px;
+  }
 }
 </style>
