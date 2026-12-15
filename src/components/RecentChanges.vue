@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiArrowRight, mdiChevronRight, mdiPulse } from '@mdi/js'
-import type { LatestChange } from '../composables/useTimeSlots'
+import { HISTORY_LIMIT, type LatestChange } from '../composables/useTimeSlots'
 import { formatClock, formatDay, formatInterval, TIME_ZONE } from '../domain/schedule'
 import { categories } from './categories'
 
@@ -53,7 +53,7 @@ function delta(change: LatestChange) {
         </button>
       </li>
     </ol>
-    <p>Up to 20 changes from this session.</p>
+    <p>Up to {{ HISTORY_LIMIT }} changes from this session.</p>
   </template>
 </template>
 

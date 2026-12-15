@@ -1,5 +1,6 @@
 import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest'
-import { createApp, type App } from 'vue'
+import { computed, createApp, type App } from 'vue'
+import { buildSchedule } from '../domain/schedule'
 import { useTimeSlots } from './useTimeSlots'
 
 const snapshot = [
@@ -101,6 +102,30 @@ it('does not open a stream for an empty snapshot and allows a fresh load', async
   expect(state.slots.value).toHaveLength(1)
 })
 
+it('keeps the snapshot available if opening the stream throws and retries without refetching', async () => {
+  vi.stubGlobal(
+    'EventSource',
+    class {
+      constructor() {
+        throw new Error('Stream unavailable')
+      }
+    },
+  )
+  const state = mount()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(state.loadState.value).toBe('ready')
+  expect(state.connectionStatus.value).toBe('disconnected')
+  expect(state.slots.value[0]?.currentCapacity).toBe(5)
+
+  vi.stubGlobal('EventSource', FakeStream)
+  state.retry()
+  const stream = await openStream()
+  expect(fetchSlots).toHaveBeenCalledOnce()
+  expect(state.connectionStatus.value).toBe('live')
+  stream.send(JSON.stringify(update))
+  expect(state.slots.value[0]).toMatchObject(update)
+})
+
 it('ignores invalid JSON and unknown IDs without reporting a change', async () => {
   const state = mount()
   const stream = await openStream()
@@ -113,11 +138,42 @@ it('ignores invalid JSON and unknown IDs without reporting a change', async () =
   expect(state.highlightedSlotId.value).toBeNull()
 })
 
+it.each([
+  { currentCapacity: 0, category: 'green', greenCount: 2 },
+  { currentCapacity: 5, category: 'red', greenCount: 1 },
+])(
+  'updates to $currentCapacity / $category without regrouping slots',
+  async ({ currentCapacity, category, greenCount }) => {
+    fetchSlots.mockResolvedValueOnce(Response.json([...snapshot, { ...snapshot[0], id: 0 }]))
+    const state = mount()
+    const stream = await openStream()
+    const schedule = computed(() => buildSchedule(state.slots.value))
+    const initial = schedule.value
+    const dayCount = computed(() => schedule.value.days[0]?.slots[0]?.currentCapacity)
+    const rowCategory = computed(
+      () => schedule.value.rows[0]?.byDay.get('2024-12-02')?.[0]?.category,
+    )
+    const green = computed(
+      () => state.slots.value.filter((slot) => slot.category === 'green').length,
+    )
+    expect(dayCount.value).toBe(5)
+    expect(rowCategory.value).toBe('green')
+    expect(green.value).toBe(2)
+
+    stream.send(JSON.stringify({ id: 0, currentCapacity, category }))
+    expect(schedule.value).toBe(initial)
+    expect(dayCount.value).toBe(currentCapacity)
+    expect(rowCategory.value).toBe(category)
+    expect(green.value).toBe(greenCount)
+    expect(state.slots.value[0]).toMatchObject({ id: 7, currentCapacity: 5, category: 'green' })
+  },
+)
+
 it('records duplicate events without restarting the change highlight', async () => {
   const state = mount()
   const stream = await openStream()
   const receivedAt = Date.now()
-  const previous = state.slots.value[0]
+  const previous = { ...state.slots.value[0] }
   stream.send(JSON.stringify(update))
   expect(state.slots.value[0]).toMatchObject(update)
   expect(state.latestChange.value).toEqual({

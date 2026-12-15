@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
-import { applySlotUpdate, type SlotUpdate, type TimeSlot } from '../domain/timeSlots'
+import type { SlotUpdate, TimeSlot } from '../domain/timeSlots'
 import { fetchTimeSlots, subscribeToSlots, type ConnectionStatus } from '../services/timeSlotsApi'
 
 export type LoadState = 'loading' | 'ready' | 'error'
@@ -11,10 +11,11 @@ export interface LatestChange {
   receivedAt: number
 }
 
-const HISTORY_LIMIT = 20
+export const HISTORY_LIMIT = 20
 
 export function useTimeSlots() {
-  const slots = shallowRef<TimeSlot[]>([])
+  const slots = ref<TimeSlot[]>([])
+  const slotsById = computed(() => new Map(slots.value.map((slot) => [slot.id, slot])))
   const loadState = ref<LoadState>('loading')
   const connectionStatus = ref<ConnectionStatus>('connecting')
   const lastEventReceivedAt = ref<number | null>(null)
@@ -27,28 +28,27 @@ export function useTimeSlots() {
   let unsubscribe: (() => void) | undefined
   let highlightTimer: number | undefined
 
-  function receiveUpdate(update: SlotUpdate) {
-    const next = applySlotUpdate(slots.value, update)
-    if (!next) return
+  function receiveUpdate({ id, currentCapacity, category }: SlotUpdate) {
+    const slot = slotsById.value.get(id)
+    if (!slot) return
 
     const receivedAt = Date.now()
     lastEventReceivedAt.value = receivedAt
-    if (next === slots.value) return
+    if (slot.currentCapacity === currentCapacity && slot.category === category) return
 
-    const index = next.findIndex((slot) => slot.id === update.id)
-    const previous = slots.value[index]
-    const slot = next[index]
-    if (!previous || !slot) return
+    // Days and rows share this reactive slot. Only history needs snapshots.
+    const previous = Object.freeze({ ...slot })
+    slot.currentCapacity = currentCapacity
+    slot.category = category
 
     const change = Object.freeze({
       sequence: ++sequence,
-      previous: Object.freeze({ ...previous }),
+      previous,
       slot: Object.freeze({ ...slot }),
       receivedAt,
     })
-    slots.value = next
     changes.value = [change, ...changes.value].slice(0, HISTORY_LIMIT)
-    highlightedSlotId.value = update.id
+    highlightedSlotId.value = id
     window.clearTimeout(highlightTimer)
     highlightTimer = window.setTimeout(() => {
       highlightedSlotId.value = null
@@ -58,9 +58,14 @@ export function useTimeSlots() {
   function connect() {
     unsubscribe?.()
     connectionStatus.value = 'connecting'
-    unsubscribe = subscribeToSlots(receiveUpdate, (status) => {
-      connectionStatus.value = status
-    })
+    try {
+      unsubscribe = subscribeToSlots(receiveUpdate, (status) => {
+        connectionStatus.value = status
+      })
+    } catch {
+      unsubscribe = undefined
+      connectionStatus.value = 'disconnected'
+    }
   }
 
   async function load() {

@@ -1,5 +1,5 @@
-import { assert, describe, expect, it } from 'vitest'
-import { applySlotUpdate, parseSlotUpdate, parseTimeSlots } from './timeSlots'
+import { describe, expect, it } from 'vitest'
+import { parseSlotUpdate, parseTimeSlots } from './timeSlots'
 
 const morning = {
   id: 0,
@@ -61,6 +61,11 @@ describe('parseSlotUpdate', () => {
     expect(parseSlotUpdate(event)).toEqual(event)
   })
 
+  it('keeps timing and maximum capacity under the control of the snapshot', () => {
+    const event = { id: 1, currentCapacity: 20, category: 'yellow' }
+    expect(parseSlotUpdate({ ...event, startTime: 0, endTime: 1, maxCapacity: 99 })).toEqual(event)
+  })
+
   it('ignores malformed updates without coercing values', () => {
     const event = { id: 1, currentCapacity: 2, category: 'green' }
     expect(parseSlotUpdate(null)).toBeNull()
@@ -69,34 +74,5 @@ describe('parseSlotUpdate', () => {
     for (const currentCapacity of [-1, 0.5, 51, '5', null]) {
       expect(parseSlotUpdate({ ...event, currentCapacity })).toBeNull()
     }
-  })
-})
-
-describe('applySlotUpdate', () => {
-  it('applies a change to the category even when the count is unchanged', () => {
-    const slots = parseTimeSlots([later])
-    const update = { id: 1, currentCapacity: 20, category: 'red' } as const
-    expect(applySlotUpdate(slots, update)?.[0]).toMatchObject(update)
-  })
-
-  it('applies a change to the count even when the category is unchanged', () => {
-    const slots = parseTimeSlots([later])
-    const update = { id: 1, currentCapacity: 0, category: 'yellow' } as const
-    expect(applySlotUpdate(slots, update)?.[0]).toMatchObject(update)
-  })
-
-  it('only replaces the matching slot and leaves the original untouched', () => {
-    const slots = parseTimeSlots([morning, later])
-    const next = applySlotUpdate(slots, { id: 1, currentCapacity: 28, category: 'red' })
-    assert.isNotNull(next)
-    expect(next[0]).toBe(slots[0])
-    expect(next[1]).toEqual({ ...slots[1], currentCapacity: 28, category: 'red' })
-    expect(slots[1]).toMatchObject({ currentCapacity: 20, category: 'yellow' })
-  })
-
-  it('distinguishes unknown IDs from repeated events for a known slot', () => {
-    const slots = parseTimeSlots([morning])
-    expect(applySlotUpdate(slots, { id: 1, currentCapacity: 1, category: 'red' })).toBeNull()
-    expect(applySlotUpdate(slots, { id: 0, currentCapacity: 0, category: 'green' })).toBe(slots)
   })
 })
