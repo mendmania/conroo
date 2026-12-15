@@ -32,6 +32,7 @@ const guideDay = computed(() =>
         <th scope="col">
           <v-icon :icon="mdiClockOutline" size="17" />
           Time ({{ TIME_ZONE }})
+          <span class="capacity-key" aria-hidden="true">Current / maximum</span>
         </th>
         <th
           v-for="day in schedule.days"
@@ -109,6 +110,13 @@ const guideDay = computed(() =>
   color: rgb(var(--v-theme-muted));
   font-size: 14px;
   text-align: left;
+}
+
+.capacity-key {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
 }
 
 .schedule.v-table :is(th, td) {

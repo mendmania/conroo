@@ -94,8 +94,7 @@ strong {
   color: inherit;
 }
 
-.subdued .v-progress-linear,
-.subdued .v-icon {
+.subdued .v-progress-linear {
   filter: grayscale(1);
   opacity: 0.6;
 }

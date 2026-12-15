@@ -7,7 +7,7 @@ const snapshot = [
     startTime: '2024-12-04T08:15:00',
     endTime: '2024-12-04T08:45:00',
     category: 'yellow',
-    capacity: { current: 18, maximum: 50 },
+    capacity: { current: 20, maximum: 50 },
   },
   {
     id: 7,
@@ -22,8 +22,8 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/timeSlots', (route) => route.fulfill({ headers, json: snapshot }))
 })
 
-async function openSchedule(page: Page) {
-  const update = { id: 42, currentCapacity: 29, category: 'red' }
+async function openSchedule(page: Page, currentCapacity = 29) {
+  const update = { id: 42, currentCapacity, category: 'red' }
   let release: () => void
   const ready = new Promise<void>((resolve) => {
     release = resolve
@@ -74,6 +74,35 @@ test('category counts update live and focusing a category keeps the week visible
   await expect(monday).not.toContainClass('subdued')
 })
 
+test('a category-only update recolors the icon while Green is selected', async ({ page }) => {
+  const sendUpdate = await openSchedule(page, 20)
+  const green = legendButton(page, 'Green 1')
+  const slot = page.locator('[data-slot-id="42"]')
+  const icon = slot.locator('.v-icon')
+  const legendColor = (name: string) =>
+    legendButton(page, name)
+      .locator('.v-icon')
+      .evaluate((el) => getComputedStyle(el).color)
+
+  await green.click()
+  await expect(green).toHaveAttribute('aria-pressed', 'true')
+  await expect(slot).toContainText(/20\s*\/\s*50/)
+  const yellow = await legendColor('Yellow 1')
+  await expect(icon).toHaveCSS('color', yellow)
+  await expect(icon).toHaveCSS('filter', 'none')
+  await expect(legendButton(page, 'Red 0')).toBeVisible()
+
+  sendUpdate()
+  await expect(legendButton(page, 'Yellow 0')).toBeVisible()
+  const red = await legendColor('Red 1')
+  expect(red).not.toBe(yellow)
+  await expect(icon).toHaveCSS('color', red)
+  await expect(icon).toHaveCSS('filter', 'none')
+  await expect(icon).toBeVisible()
+  await expect(slot).toContainText(/20\s*\/\s*50/)
+  await expect(green).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('viewing the latest change on mobile switches days and resets category focus', async ({
   page,
 }) => {
@@ -119,7 +148,7 @@ test('displays both slot formats and applies a live change only to the matching 
     .getByRole('row')
     .filter({ hasText: '09:30–10:00' })
     .locator('[data-slot-id="7"]')
-  await expect(wednesday).toContainText(/18\s*\/\s*50/)
+  await expect(wednesday).toContainText(/20\s*\/\s*50/)
   await expect(wednesday).toHaveAttribute('data-category', 'yellow')
   await expect(monday).toContainText(/5\s*\/\s*50/)
 
@@ -138,7 +167,7 @@ test('recovers from a failed initial request when the user retries', async ({ pa
   await retry.click()
   await expect(retry).toHaveCount(0)
   const slot = page.getByRole('table').locator('[data-slot-id="42"]')
-  await expect(slot).toContainText(/18\s*\/\s*50/)
+  await expect(slot).toContainText(/20\s*\/\s*50/)
   sendUpdate()
   await expect(slot).toContainText(/29\s*\/\s*50/)
 })
@@ -153,7 +182,7 @@ test('refreshes an empty schedule and keeps slots visible while disconnected', a
   const offline = page.getByRole('alert')
   await expect(offline).toContainText('Live updates stopped')
   const slot = page.locator('[data-slot-id="42"]')
-  await expect(slot).toContainText(/18\s*\/\s*50/)
+  await expect(slot).toContainText(/20\s*\/\s*50/)
 
   await offline.getByRole('button', { name: 'Reconnect' }).click()
   sendUpdate()
@@ -216,6 +245,7 @@ test('a full week fits on a laptop and a narrow phone keeps all five days in rea
   const sendUpdate = await openSchedule(page)
   await expect(page.locator('[data-slot-id]')).toHaveCount(50)
   await page.evaluate(() => document.fonts.ready)
+  await expect(page.locator('thead').getByText('Current / maximum')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('[data-slot-id="50"]')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('[aria-label="Capacity legend"]')).toBeInViewport({ ratio: 1 })
 
