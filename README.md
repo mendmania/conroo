@@ -19,9 +19,17 @@ Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5
 
 ## Reading the schedule
 
-On desktop, find a time in the first column and compare it across dates. A dash marks a missing slot. On small screens, select a day to see its intervals. An update on another day appears in **Latest change** without switching the selected day.
+On desktop, find a time in the first column and compare it across dates. A dash marks a missing slot. On small screens, select a day to see its intervals. With focus on a day, use the left and right arrow keys to switch days or Home and End to jump to the first and last dates. An update on another day appears in **Latest change** without switching the selected day.
+
+Use the category buttons to highlight matching slots while keeping every time in view. Counts reflect the whole schedule on desktop and just the selected day on mobile. Choose **All** or press the active category again to clear the highlight. Choose **Latest change** to move focus to the updated slot, switch days if necessary and clear the category selection.
 
 Each slot shows the current count, the maximum and a proportional bar. A circle, triangle or diamond repeats the category in a form that works without color. The server supplies the category independently of the count. For example, a red slot at 29 / 50 has a 58% bar. The API doesn't specify whether the current count represents reserved or available places, so the labels stay neutral.
+
+## Exploring changes
+
+- Select **History** to see the last 20 changes since opening the page. Wide screens show the log alongside the schedule. On a phone it opens as a sheet. Each item records the previous and new values, including category-only changes. Selecting it takes you to the slot’s current value. Reconnecting keeps the history. Reloading clears it.
+- Select **Compare** or a time in the first column to compare the same interval across dates. Use the arrow keys, Home or End to change the interval. The values update live while the selected interval stays in place.
+- The moon or sun in the header switches themes. The browser remembers this choice when local storage is available. The crane moves on page load. Short transitions mark new changes. The app respects reduced motion preferences.
 
 ## How updates work
 
@@ -29,7 +37,7 @@ Each slot shows the current count, the maximum and a proportional bar. A circle,
 2. [One Vue composable](src/composables/useTimeSlots.ts) owns the slot array and opens an `EventSource` at `/sse` after a nonempty snapshot. Each valid event replaces the matching slot's count and category. Malformed events and unknown IDs are ignored. On unmount, the composable aborts the request, closes the stream and clears the highlight timer.
 3. [The schedule](src/domain/schedule.ts) is computed from the slots. It sorts dates and intervals from the data, preserving gaps and identical intervals with different IDs. Vuetify provides the theme, responsive breakpoint and controls. Both layouts share [the same capacity cell](src/components/CapacityCell.vue). Switching layouts keeps the connection and the selected day.
 
-**Last update** records receipt of the last valid event for a known slot. **Latest change** persists after the 1.5-second highlight fades. An identical repeat advances only the receipt time. Times come from the browser clock because events carry no timestamp.
+**Last update** records receipt of the last valid event for a known slot. **Latest change** and the row and column guides persist after the 1.5-second highlight fades. An identical repeat advances only the receipt time. Times come from the browser clock because events carry no timestamp.
 
 ## Assumptions and limits
 
@@ -53,4 +61,4 @@ The build runs `vue-tsc` before Vite. Use `npm run typecheck` to run it independ
 
 To check the live integration, open the app, wait for **Live**, and compare a message in the browser's Network panel with **Latest change** and the corresponding cell. The displayed slot ID is available as the cell's `data-slot-id` attribute.
 
-The wordmark comes from [CONROO](https://www.conroo.com/en). The app uses Manrope through Fontsource and Material Design Icons through Pictogrammers.
+The wordmark comes from [CONROO](https://www.conroo.com/en). The app uses Manrope through Fontsource and Material Design Icons through Pictogrammers. The terminal illustration was generated for this app.

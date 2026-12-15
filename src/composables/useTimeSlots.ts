@@ -2,26 +2,27 @@ import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import { applySlotUpdate, type SlotUpdate, type TimeSlot } from '../domain/timeSlots'
 import { fetchTimeSlots, subscribeToSlots, type ConnectionStatus } from '../services/timeSlotsApi'
 
+export type LoadState = 'loading' | 'ready' | 'error'
+
 export interface LatestChange {
+  sequence: number
+  previous: TimeSlot
   slot: TimeSlot
   receivedAt: number
 }
 
+const HISTORY_LIMIT = 20
+
 export function useTimeSlots() {
   const slots = shallowRef<TimeSlot[]>([])
-  const loadState = ref<'loading' | 'ready' | 'error'>('loading')
+  const loadState = ref<LoadState>('loading')
   const connectionStatus = ref<ConnectionStatus>('connecting')
   const lastEventReceivedAt = ref<number | null>(null)
-  const change = ref<{ id: number; receivedAt: number } | null>(null)
+  const changes = shallowRef<LatestChange[]>([])
+  const latestChange = computed(() => changes.value[0] ?? null)
   const highlightedSlotId = ref<number | null>(null)
 
-  const latestChange = computed<LatestChange | null>(() => {
-    if (!change.value) return null
-    const { id, receivedAt } = change.value
-    const slot = slots.value.find((slot) => slot.id === id)
-    return slot ? { slot, receivedAt } : null
-  })
-
+  let sequence = 0
   let request: AbortController | undefined
   let unsubscribe: (() => void) | undefined
   let highlightTimer: number | undefined
@@ -34,8 +35,19 @@ export function useTimeSlots() {
     lastEventReceivedAt.value = receivedAt
     if (next === slots.value) return
 
+    const index = next.findIndex((slot) => slot.id === update.id)
+    const previous = slots.value[index]
+    const slot = next[index]
+    if (!previous || !slot) return
+
+    const change = Object.freeze({
+      sequence: ++sequence,
+      previous: Object.freeze({ ...previous }),
+      slot: Object.freeze({ ...slot }),
+      receivedAt,
+    })
     slots.value = next
-    change.value = { id: update.id, receivedAt }
+    changes.value = [change, ...changes.value].slice(0, HISTORY_LIMIT)
     highlightedSlotId.value = update.id
     window.clearTimeout(highlightTimer)
     highlightTimer = window.setTimeout(() => {
@@ -85,6 +97,7 @@ export function useTimeSlots() {
     loadState,
     connectionStatus,
     lastEventReceivedAt,
+    changes,
     latestChange,
     highlightedSlotId,
     retry,

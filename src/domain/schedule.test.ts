@@ -41,16 +41,18 @@ describe('buildSchedule', () => {
   })
 
   it('uses UTC for grouping and labels, including the year boundary', () => {
-    const late = slot(1, '2025-01-01T00:45:00+01:00')
+    const late = slot(0, '2025-01-01T00:45:00+01:00')
     const early = slot(2, '2025-01-01T00:15Z')
-    const { range, days } = buildSchedule([early, late])
+    const { range, days, dayKeyBySlotId } = buildSchedule([early, late])
     expect(days.map((day) => day.key)).toEqual(['2024-12-31', '2025-01-01'])
+    expect(dayKeyBySlotId.get(late.id)).toBe('2024-12-31')
+    expect(dayKeyBySlotId.get(early.id)).toBe('2025-01-01')
     expect(range).toMatch(/2024.*2025/)
     expect(formatInterval(late)).toBe('23:45–00:15 +1')
     expect(formatClock(early.startTime)).toBe('00:15:00')
   })
 
   it('leaves an empty schedule empty', () => {
-    expect(buildSchedule([])).toEqual({ days: [], rows: [], range: '' })
+    expect(buildSchedule([])).toEqual({ days: [], rows: [], dayKeyBySlotId: new Map(), range: '' })
   })
 })

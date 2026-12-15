@@ -8,7 +8,9 @@ function formatter(options: Intl.DateTimeFormatOptions) {
 
 const rangeFormat = formatter({ day: 'numeric', month: 'long', year: 'numeric' })
 const dayFormat = formatter({ weekday: 'short', day: 'numeric', month: 'short' })
-const tabFormat = formatter({ weekday: 'short', day: 'numeric' })
+const weekdayFormat = formatter({ weekday: 'long' })
+const shortWeekdayFormat = formatter({ weekday: 'short' })
+const shortDateFormat = formatter({ day: 'numeric', month: 'short' })
 const timeFormat = formatter({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const clockFormat = formatter({ timeStyle: 'medium' })
 
@@ -31,7 +33,10 @@ export function formatInterval(slot: TimeSlot) {
 interface ScheduleDay {
   key: string
   label: string
-  tab: string
+  weekday: string
+  shortWeekday: string
+  shortDate: string
+  dayNumber: number
   slots: TimeSlot[]
 }
 
@@ -46,6 +51,7 @@ export function buildSchedule(slots: TimeSlot[]) {
   )
   const days = new Map<string, ScheduleDay>()
   const rows = new Map<string, ScheduleRow>()
+  const dayKeyBySlotId = new Map<number, string>()
 
   for (const slot of chronological) {
     const key = dateKey(slot.startTime)
@@ -54,12 +60,16 @@ export function buildSchedule(slots: TimeSlot[]) {
       day = {
         key,
         label: formatDay(slot.startTime),
-        tab: tabFormat.format(slot.startTime),
+        weekday: weekdayFormat.format(slot.startTime),
+        shortWeekday: shortWeekdayFormat.format(slot.startTime),
+        shortDate: shortDateFormat.format(slot.startTime),
+        dayNumber: new Date(slot.startTime).getUTCDate(),
         slots: [],
       }
       days.set(key, day)
     }
     day.slots.push(slot)
+    dayKeyBySlotId.set(slot.id, key)
 
     const interval = formatInterval(slot)
     let row = rows.get(interval)
@@ -80,6 +90,7 @@ export function buildSchedule(slots: TimeSlot[]) {
         ? rangeFormat.formatRange(first.startTime, last.startTime).replace(/^(\d+)\s*–\s*/, '$1–')
         : '',
     days: Array.from(days.values()),
+    dayKeyBySlotId,
     rows: Array.from(rows.values()).sort((a, b) => a.interval.localeCompare(b.interval)),
   }
 }

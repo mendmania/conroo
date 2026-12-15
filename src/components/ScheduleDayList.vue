@@ -1,87 +1,233 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { mdiChartBar } from '@mdi/js'
+import TimeButton from './TimeButton.vue'
+import { computed, onMounted, useTemplateRef, watch } from 'vue'
 import { formatInterval, TIME_ZONE, type Schedule } from '../domain/schedule'
+import type { Category } from '../domain/timeSlots'
 import CapacityCell from './CapacityCell.vue'
+import CapacityLegend from './CapacityLegend.vue'
 
-const props = defineProps<{ days: Schedule['days']; highlightedSlotId: number | null }>()
+const props = defineProps<{
+  days: Schedule['days']
+  guideId: number | null
+  highlightedSlotId: number | null
+}>()
+defineEmits<{ compare: [interval?: string]; focusSlot: [id: number | null] }>()
 const selectedKey = defineModel<string>()
+const category = defineModel<Category | null>('category', { required: true })
 const selectedDay = computed(
   () => props.days.find((day) => day.key === selectedKey.value) ?? props.days[0],
 )
+const dayGroup = useTemplateRef<HTMLDivElement>('dayGroup')
+
+function revealDay() {
+  const group = dayGroup.value
+  if (group && group.scrollWidth > group.clientWidth) {
+    group
+      .querySelector('[aria-pressed="true"]')
+      ?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+  }
+}
+
+onMounted(revealDay)
+watch(() => selectedDay.value?.key, revealDay, { flush: 'post' })
+
+function selectDay(index: number) {
+  const day = props.days[index]
+  if (!day) return
+  selectedKey.value = day.key
+  dayGroup.value?.querySelectorAll('button')[index]?.focus()
+}
 </script>
 
 <template>
-  <div class="days" role="group" aria-label="Schedule day">
-    <v-btn
-      v-for="day in days"
-      :key="day.key"
-      :aria-label="day.label"
-      :aria-pressed="selectedDay?.key === day.key"
-      :color="selectedDay?.key === day.key ? 'primary' : 'table-header'"
-      @click="selectedKey = day.key"
-    >
-      {{ day.tab }}
-    </v-btn>
-  </div>
-
-  <table v-if="selectedDay" class="day-list" :aria-label="'Time slots for ' + selectedDay.label">
-    <thead>
-      <tr>
-        <th scope="col">Time ({{ TIME_ZONE }})</th>
-        <th scope="col">Current / maximum</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr
-        v-for="slot in selectedDay.slots"
-        :key="slot.id"
-        :class="{ changed: slot.id === highlightedSlotId }"
+  <div class="day-controls">
+    <div ref="dayGroup" class="days d-flex overflow-x-auto" role="group" aria-label="Schedule day">
+      <v-btn
+        v-for="(day, index) in days"
+        :key="day.key"
+        :aria-label="day.label"
+        :ripple="false"
+        :aria-pressed="selectedDay?.key === day.key"
+        :color="selectedDay?.key === day.key ? 'primary' : 'background'"
+        @click="selectedKey = day.key"
+        @keydown.left.prevent="selectDay(index === 0 ? days.length - 1 : index - 1)"
+        @keydown.right.prevent="selectDay((index + 1) % days.length)"
+        @keydown.home.prevent="selectDay(0)"
+        @keydown.end.prevent="selectDay(days.length - 1)"
       >
-        <th scope="row">{{ formatInterval(slot) }}</th>
-        <td><CapacityCell :time-slot="slot" :data-slot-id="slot.id" /></td>
-      </tr>
-    </tbody>
-  </table>
+        <time :datetime="day.key"
+          >{{ day.shortWeekday }} <strong>{{ day.dayNumber }}</strong></time
+        >
+      </v-btn>
+    </div>
+
+    <CapacityLegend v-if="selectedDay" v-model="category" :slots="selectedDay.slots" />
+  </div>
+  <template v-if="selectedDay">
+    <table class="day-list w-100 text-left" :aria-label="'Time slots for ' + selectedDay.label">
+      <thead>
+        <tr>
+          <th scope="col">Time ({{ TIME_ZONE }})</th>
+          <th scope="col">
+            <div class="capacity-heading d-flex align-center justify-space-between">
+              Current / maximum
+              <button
+                type="button"
+                class="compare d-flex align-center justify-space-between text-primary"
+                aria-label="Compare days"
+                @click="$emit('compare')"
+              >
+                <v-icon :icon="mdiChartBar" size="17" /> Compare
+              </button>
+            </div>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          v-for="slot in selectedDay.slots"
+          :key="slot.id"
+          :class="{ guide: slot.id === guideId }"
+        >
+          <th scope="row">
+            <TimeButton
+              :interval="formatInterval(slot)"
+              @click="$emit('compare', formatInterval(slot))"
+            />
+          </th>
+          <td>
+            <CapacityCell
+              :time-slot="slot"
+              :category="category"
+              :data-slot-id="slot.id"
+              :class="{ changed: slot.id === highlightedSlotId, located: slot.id === guideId }"
+              @focus="$emit('focusSlot', slot.id)"
+              @blur="$emit('focusSlot', null)"
+            />
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </template>
 </template>
 
 <style scoped>
+.day-controls {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: rgb(var(--v-theme-surface));
+  padding: 9px 0 4px;
+}
 .days {
-  display: flex;
   gap: 7px;
-  padding: 6px;
-  margin: -6px -6px 4px;
-  overflow-x: auto;
+  padding: 5px;
+  margin: -5px -5px 4px;
+  scroll-padding-inline: 5px;
 }
+
 .days .v-btn {
-  flex: 1 0 54px;
-  padding-inline: 3px;
-  height: 44px;
-  min-width: max-content;
-  font-size: var(--cell-font);
+  flex: 1 0 var(--control-size);
+  padding-inline: 2px;
+  min-width: var(--control-size);
+  height: 56px;
+  border-radius: 11px;
+  font-size: 13px;
 }
+
+time {
+  line-height: 18px;
+  font-weight: 600;
+}
+
+time strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 22px;
+}
+
+.days .v-btn[aria-pressed='true'] {
+  --v-hover-opacity: 0;
+}
+
 .day-list {
-  width: 100%;
-  text-align: left;
+  /* Reserve the update, day buttons, legend and column headings before sizing ten rows. */
+  --interval-height: clamp(
+    41px,
+    (100dvh - var(--masthead-height) - 2 * var(--panel-padding) - 233px - var(--bottom-gap)) / 10,
+    60px
+  );
   border-spacing: 0;
-  font-size: var(--cell-font);
+  font-size: 14px;
+  line-height: 20px;
 }
-.day-list th,
-.day-list td {
-  height: clamp(42px, 5dvh, 54px);
-  padding: 4px var(--inner-padding);
-  border-bottom: 1px solid rgb(var(--v-theme-divider));
-}
+
 .day-list th:first-child {
-  width: 37%;
+  width: clamp(104px, 30vw, 200px);
+  padding-right: 8px;
 }
+
 .day-list thead th {
+  height: var(--control-size);
+  font-size: 13px;
+  line-height: 18px;
+  color: rgb(var(--v-theme-muted));
+  font-weight: 700;
+}
+
+.capacity-heading,
+.compare {
+  gap: 3px;
+}
+.compare {
+  font-size: 12px;
+  font-weight: 800;
+  height: var(--control-size);
+  padding-inline: 4px;
+}
+.day-list tbody tr > * {
+  border-top: 1px solid rgba(var(--v-theme-divider), 0.8);
+}
+.day-list tbody tr.guide {
+  background: rgb(var(--v-theme-guide));
+  color: rgb(var(--v-theme-primary));
+}
+.day-list tbody tr.guide th {
   font-weight: 800;
 }
 .day-list tbody th {
-  font-size: 1.05em;
-  font-weight: 600;
+  height: var(--interval-height);
+  font-weight: 650;
 }
-.day-list .changed th {
-  font-weight: 800;
+
+.day-list .capacity {
+  min-height: calc(var(--interval-height) - var(--cell-gap));
+  scroll-margin-top: 142px;
+}
+
+@media (max-width: 374.98px) {
+  .day-list thead th {
+    font-size: 11px;
+  }
+  .compare {
+    font-size: 11px;
+    padding-inline: 1px;
+  }
+  .compare .v-icon {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .days {
+    gap: 5px;
+  }
+  .day-list {
+    font-size: 13px;
+  }
+  .day-list th:first-child {
+    width: 94px;
+  }
 }
 </style>
