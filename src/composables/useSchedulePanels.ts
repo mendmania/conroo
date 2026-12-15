@@ -1,27 +1,34 @@
-import { computed, nextTick, ref, type Ref } from 'vue'
+import { computed, readonly, ref, type Ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import { formatInterval, type Schedule } from '../domain/schedule'
+import { provideScheduleFocus } from './useScheduleFocus'
 import type { LatestChange } from './useTimeSlots'
 
 type Panel = 'history' | 'compare'
 
 export function useSchedulePanels(schedule: Ref<Schedule>, latestChange: Ref<LatestChange | null>) {
   const { width } = useDisplay()
+  const focusTarget = provideScheduleFocus()
   const panel = ref<Panel | null>(null)
   const historyDocked = computed(() => panel.value === 'history' && width.value >= 1320)
   const interval = ref('')
-  let opener: HTMLElement | null = null
+  let opener: HTMLButtonElement | null = null
 
   function openPanel(name: Panel) {
-    opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    opener = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null
     panel.value = name
   }
 
-  async function closePanel() {
+  function closePanel() {
     if (!panel.value) return
+    const target = panel.value
     panel.value = null
-    await nextTick()
-    opener?.focus({ preventScroll: true })
+    return focusTarget(target, opener)
+  }
+
+  function focusSlot(id: number) {
+    if (!historyDocked.value) panel.value = null
+    return focusTarget(id)
   }
 
   function toggleHistory() {
@@ -39,5 +46,13 @@ export function useSchedulePanels(schedule: Ref<Schedule>, latestChange: Ref<Lat
     openPanel('compare')
   }
 
-  return { panel, historyDocked, interval, toggleHistory, openComparison, closePanel }
+  return {
+    panel: readonly(panel),
+    historyDocked,
+    interval,
+    toggleHistory,
+    openComparison,
+    closePanel,
+    focusSlot,
+  }
 }

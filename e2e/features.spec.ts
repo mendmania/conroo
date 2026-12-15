@@ -1,25 +1,25 @@
 import { expect, test, type Page } from '@playwright/test'
 
 const headers = { 'Access-Control-Allow-Origin': '*' }
-const slots = Array.from({ length: 4 }, (_, index) => {
-  const day = 2 + Math.floor(index / 2)
-  const hour = 8 + (index % 2)
+function makeSlot(id: number, day: number, hour: number) {
   return {
-    id: index + 1,
+    id,
     startTime: new Date(Date.UTC(2024, 11, day, hour)).toISOString(),
     endTime: new Date(Date.UTC(2024, 11, day, hour + 1)).toISOString(),
     capacity: { current: 5, maximum: 50 },
     category: 'green',
   }
-})
+}
 
-async function openSchedule(page: Page) {
+const slots = [makeSlot(1, 2, 8), makeSlot(2, 2, 9), makeSlot(3, 3, 8), makeSlot(4, 3, 9)]
+
+async function openSchedule(page: Page, snapshot = slots) {
   let release: () => void
   const ready = new Promise<void>((resolve) => {
     release = resolve
   })
   let streams = 0
-  await page.route('**/timeSlots', (route) => route.fulfill({ headers, json: slots }))
+  await page.route('**/timeSlots', (route) => route.fulfill({ headers, json: snapshot }))
   await page.route('**/sse', async (route) => {
     streams++
     await ready
@@ -101,9 +101,51 @@ test('hour comparison follows the stream and keeps keyboard selection on resize'
   await expect(tuesday).toContainText(/5\s*\/\s*50/)
   await page.keyboard.press('Escape')
   await expect(comparison).toBeHidden()
+  const compare = page.getByRole('button', { name: 'Compare days', exact: true })
+  await expect(compare).toBeFocused()
+  await compare.press('Enter')
+  await expect(comparison).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.getByRole('columnheader', { name: /Tuesday/ })).toBeAttached()
+  await page.keyboard.press('Escape')
+  await expect(compare).toBeFocused()
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'Tue 3 Dec' }).click()
   await expect(page.locator('[data-slot-id="4"]')).toContainText(/17\s*\/\s*50/)
   expect(feed.streams()).toBe(1)
+})
+
+test('closing an interval comparison restores focus to its own time button', async ({ page }) => {
+  const feed = await openSchedule(page)
+  feed.send()
+  const time = page.getByRole('button', { name: 'Compare 08:00–09:00 across days' })
+  await time.click()
+  await expect(page.getByRole('radio', { name: '08:00–09:00' })).toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(time).toBeFocused()
+})
+
+test('vertical arrows stay in the same column when the last row is incomplete', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const intervals = Array.from({ length: 6 }, (_, hour) => makeSlot(hour, 2, hour))
+  const feed = await openSchedule(page, intervals)
+  await page.getByRole('button', { name: 'Compare days' }).click()
+  const first = page.getByRole('radio', { name: '00:00–01:00' })
+  const second = page.getByRole('radio', { name: '01:00–02:00' })
+  const last = page.getByRole('radio', { name: '05:00–06:00' })
+  await expect(first).toBeChecked()
+  feed.send()
+  await first.press('ArrowUp')
+  await expect(last).toBeFocused()
+  await last.press('ArrowDown')
+  await expect(first).toBeFocused()
+  await first.press('ArrowRight')
+  await expect(second).toBeFocused()
+  await second.press('ArrowDown')
+  await expect(second).toBeFocused()
+  await expect(second).toBeChecked()
 })
 
 test('dark mode persists after a reload', async ({ page }) => {

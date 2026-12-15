@@ -1,26 +1,15 @@
 <script setup lang="ts">
 import { mdiAccessPointOff, mdiCalendarRemoveOutline, mdiCloudOffOutline } from '@mdi/js'
-import { nextTick, useTemplateRef } from 'vue'
 import { useDisplay } from 'vuetify'
 import type { LoadState } from '../composables/useTimeSlots'
 
 defineProps<{ loadState: LoadState; empty: boolean; disconnected: boolean }>()
 defineEmits<{ retry: [] }>()
 const { mdAndUp } = useDisplay()
-const board = useTemplateRef<HTMLDivElement>('board')
-
-async function focusSlot(id: number) {
-  await nextTick()
-  const slot = board.value?.querySelector<HTMLElement>(`[data-slot-id="${id}"]`)
-  slot?.focus({ preventScroll: true })
-  slot?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-}
-
-defineExpose({ focusSlot })
 </script>
 
 <template>
-  <div ref="board" class="board">
+  <div class="board">
     <div v-if="loadState === 'loading'" class="loading pt-7" role="status">
       <span class="d-sr-only">Loading time slots…</span>
       <v-skeleton-loader

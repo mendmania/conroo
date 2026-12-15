@@ -34,10 +34,16 @@ Each slot shows the current count, the maximum and a proportional bar. A circle,
 ## How updates work
 
 1. [The API module](src/services/timeSlotsApi.ts) requests `GET /timeSlots`. [The parser](src/domain/timeSlots.ts) accepts both documented field formats in the same array and converts them into one typed slot model. Invalid records or duplicate IDs fail the initial load so the user can retry without seeing an incomplete schedule.
-2. [One Vue composable](src/composables/useTimeSlots.ts) owns the slot array and opens an `EventSource` at `/sse` after a nonempty snapshot. Each valid event replaces the matching slot's count and category. Malformed events and unknown IDs are ignored. On unmount, the composable aborts the request, closes the stream and clears the highlight timer.
-3. [The schedule](src/domain/schedule.ts) is computed from the slots. It sorts dates and intervals from the data, preserving gaps and identical intervals with different IDs. Vuetify provides the theme, responsive breakpoint and controls. Both layouts share [the same capacity cell](src/components/CapacityCell.vue). Switching layouts keeps the connection and the selected day.
+2. [useTimeSlots](src/composables/useTimeSlots.ts) owns the reactive slots and opens one `EventSource` at `/sse` after a nonempty snapshot. It looks up each update by ID, changes the count and category in place, and saves frozen copies of the previous and new values for history. It ignores malformed events and unknown IDs. On unmount it aborts the request, closes the stream and clears the highlight timer.
+3. [The schedule](src/domain/schedule.ts) groups the same slot objects by UTC day and interval. Its [computed value](https://vuejs.org/guide/essentials/computed.html#computed-caching-vs-methods) depends on IDs and times, so capacity changes update the cells without sorting and grouping the week again.
 
 **Last update** records receipt of the last valid event for a known slot. **Latest change** and the row and column guides persist after the 1.5-second highlight fades. An identical repeat advances only the receipt time. Times come from the browser clock because events carry no timestamp.
+
+## Vue conventions
+
+- Components use Vue 3.5, TypeScript and `<script setup>`. Use typed props for inputs, [declared events](https://vuejs.org/guide/components/events.html#declaring-emitted-events) for actions and `defineModel` for editable selections. Both layouts use [CapacityCell](src/components/CapacityCell.vue) and [TimeButton](src/components/TimeButton.vue).
+- Keep shared state above the responsive layout switch. [App.vue](src/App.vue) keeps the selected day and category. [useSchedulePanels](src/composables/useSchedulePanels.ts) owns the open panel and comparison interval. Vuetify provides breakpoints, theme and controls.
+- Use [template refs](https://vuejs.org/guide/essentials/template-refs.html) for focus and scrolling. [useScheduleFocus](src/composables/useScheduleFocus.ts) registers the mounted controls and cells by key. When a resize replaces a button, closing its panel returns focus to the corresponding control in the new layout.
 
 ## Assumptions and limits
 

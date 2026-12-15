@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { mdiChartBar, mdiHistory } from '@mdi/js'
 import AppHeader from './components/AppHeader.vue'
@@ -26,11 +26,10 @@ const {
   retry,
 } = useTimeSlots()
 const schedule = computed(() => buildSchedule(slots.value))
-const { panel, historyDocked, interval, toggleHistory, openComparison, closePanel } =
+const { panel, historyDocked, interval, toggleHistory, openComparison, closePanel, focusSlot } =
   useSchedulePanels(schedule, latestChange)
 
 const { mdAndUp } = useDisplay()
-const board = useTemplateRef('board')
 const selectedDayKey = ref<string>()
 const category = ref<Category | null>(null)
 const focusedId = ref<number | null>(null)
@@ -45,10 +44,9 @@ function showChange(id: number) {
   const dayKey = schedule.value.dayKeyBySlotId.get(id)
   if (!dayKey) return
 
-  if (!historyDocked.value) panel.value = null
   selectedDayKey.value = dayKey
   category.value = null
-  return board.value?.focusSlot(id)
+  return focusSlot(id)
 }
 </script>
 
@@ -61,7 +59,6 @@ function showChange(id: number) {
     />
     <v-main class="page-width" :class="{ split: historyDocked }" @keydown.esc="closePanel">
       <ScheduleBoard
-        ref="board"
         :load-state="loadState"
         :empty="!slots.length"
         :disconnected="connectionStatus === 'disconnected'"

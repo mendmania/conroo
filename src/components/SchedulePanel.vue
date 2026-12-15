@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
+import { onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import { mdiClose } from '@mdi/js'
 
 const props = defineProps<{ title: string; icon: string; inline?: boolean; history?: boolean }>()
@@ -7,13 +7,15 @@ defineEmits<{ close: [] }>()
 const panel = useTemplateRef<HTMLElement>('panel')
 const closeButton = useTemplateRef<HTMLButtonElement>('closeButton')
 
-watch(panel, async (el) => {
-  if (el instanceof HTMLDialogElement) el.showModal()
-  if (el) {
-    await nextTick()
+watch(
+  panel,
+  (el) => {
+    if (!el) return
+    if (el instanceof HTMLDialogElement) el.showModal()
     closeButton.value?.focus({ preventScroll: true })
-  }
-})
+  },
+  { flush: 'post' },
+)
 onBeforeUnmount(() => {
   if (panel.value instanceof HTMLDialogElement) panel.value.close()
 })

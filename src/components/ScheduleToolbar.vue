@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { mdiChartBar, mdiHistory } from '@mdi/js'
+import { useTemplateRef } from 'vue'
 import { useDisplay } from 'vuetify'
+import { useScheduleTarget } from '../composables/useScheduleFocus'
 import type { LatestChange as Change } from '../composables/useTimeSlots'
 import type { Category, TimeSlot } from '../domain/timeSlots'
 import CapacityLegend from './CapacityLegend.vue'
@@ -14,6 +16,8 @@ defineProps<{
 defineEmits<{ show: [id: number]; compare: []; toggleHistory: [] }>()
 const category = defineModel<Category | null>('category', { required: true })
 const { mdAndUp } = useDisplay()
+useScheduleTarget(useTemplateRef('compareButton'), 'compare')
+useScheduleTarget(useTemplateRef('historyButton'), 'history')
 </script>
 
 <template>
@@ -22,6 +26,7 @@ const { mdAndUp } = useDisplay()
     <LatestChange class="ml-md-auto" :change="latestChange" @show="$emit('show', $event)" />
     <button
       v-if="mdAndUp"
+      ref="compareButton"
       type="button"
       class="schedule-button"
       aria-label="Compare days"
@@ -31,6 +36,7 @@ const { mdAndUp } = useDisplay()
       <v-icon :icon="mdiChartBar" size="19" color="primary" /><span>Compare</span>
     </button>
     <button
+      ref="historyButton"
       type="button"
       class="schedule-button"
       aria-label="Recent changes"

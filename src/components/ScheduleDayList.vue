@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { mdiChartBar } from '@mdi/js'
-import TimeButton from './TimeButton.vue'
 import { computed, onMounted, useTemplateRef, watch } from 'vue'
+import { useDisplay } from 'vuetify'
+import { useScheduleTarget } from '../composables/useScheduleFocus'
 import { formatInterval, TIME_ZONE, type Schedule } from '../domain/schedule'
 import type { Category } from '../domain/timeSlots'
 import CapacityCell from './CapacityCell.vue'
 import CapacityLegend from './CapacityLegend.vue'
+import TimeButton from './TimeButton.vue'
 
 const props = defineProps<{
   days: Schedule['days']
@@ -18,25 +20,31 @@ const category = defineModel<Category | null>('category', { required: true })
 const selectedDay = computed(
   () => props.days.find((day) => day.key === selectedKey.value) ?? props.days[0],
 )
-const dayGroup = useTemplateRef<HTMLDivElement>('dayGroup')
+const dayGroup = useTemplateRef('dayGroup')
+const dayButtons = useTemplateRef('dayButtons')
+const { width } = useDisplay()
+useScheduleTarget(useTemplateRef('compareButton'), 'compare')
+
+function dayButton(key: string) {
+  const element = dayButtons.value?.find((button) => button?.value === key)?.$el
+  return element instanceof HTMLButtonElement ? element : undefined
+}
 
 function revealDay() {
   const group = dayGroup.value
-  if (group && group.scrollWidth > group.clientWidth) {
-    group
-      .querySelector('[aria-pressed="true"]')
-      ?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
-  }
+  const day = selectedDay.value
+  if (!day || !group || group.scrollWidth <= group.clientWidth) return
+  dayButton(day.key)?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
 }
 
 onMounted(revealDay)
-watch(() => selectedDay.value?.key, revealDay, { flush: 'post' })
+watch([() => selectedDay.value?.key, width], revealDay, { flush: 'post' })
 
 function selectDay(index: number) {
   const day = props.days[index]
   if (!day) return
   selectedKey.value = day.key
-  dayGroup.value?.querySelectorAll('button')[index]?.focus()
+  dayButton(day.key)?.focus()
 }
 </script>
 
@@ -46,6 +54,8 @@ function selectDay(index: number) {
       <v-btn
         v-for="(day, index) in days"
         :key="day.key"
+        ref="dayButtons"
+        :value="day.key"
         :aria-label="day.label"
         :ripple="false"
         :aria-pressed="selectedDay?.key === day.key"
@@ -73,6 +83,7 @@ function selectDay(index: number) {
             <div class="capacity-heading d-flex align-center justify-space-between">
               Current / maximum
               <button
+                ref="compareButton"
                 type="button"
                 class="compare d-flex align-center justify-space-between text-primary"
                 aria-label="Compare days"
@@ -91,19 +102,15 @@ function selectDay(index: number) {
           :class="{ guide: slot.id === guideId }"
         >
           <th scope="row">
-            <TimeButton
-              :interval="formatInterval(slot)"
-              @click="$emit('compare', formatInterval(slot))"
-            />
+            <TimeButton :interval="formatInterval(slot)" @compare="$emit('compare', $event)" />
           </th>
           <td>
             <CapacityCell
               :time-slot="slot"
               :category="category"
-              :data-slot-id="slot.id"
-              :class="{ changed: slot.id === highlightedSlotId, located: slot.id === guideId }"
-              @focus="$emit('focusSlot', slot.id)"
-              @blur="$emit('focusSlot', null)"
+              :changed="slot.id === highlightedSlotId"
+              :located="slot.id === guideId"
+              @focus-slot="$emit('focusSlot', $event)"
             />
           </td>
         </tr>

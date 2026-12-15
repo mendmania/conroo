@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { mdiChartBar } from '@mdi/js'
 defineProps<{ interval: string }>()
+defineEmits<{ compare: [interval: string] }>()
 </script>
 
 <template>
@@ -9,6 +10,7 @@ defineProps<{ interval: string }>()
     class="d-flex align-center justify-space-between w-100 text-no-wrap"
     :aria-label="'Compare ' + interval + ' across days'"
     title="Compare across days"
+    @click="$emit('compare', interval)"
   >
     {{ interval }}
     <v-icon class="d-none d-md-inline-flex" :icon="mdiChartBar" size="16" />

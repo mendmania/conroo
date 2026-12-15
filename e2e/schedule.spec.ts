@@ -260,6 +260,13 @@ test('the latest change reveals an offscreen day on mobile and desktop', async (
   await expect(last).toBeInViewport({ ratio: 1 })
   await expect(slot).toBeFocused()
 
+  await page.setViewportSize({ width: 768, height: 680 })
+  const days = page.getByRole('group', { name: 'Schedule day' })
+  await expect.poll(() => days.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await page.setViewportSize({ width: 320, height: 680 })
+  await expect(last).toBeInViewport({ ratio: 1 })
+  await expect(slot).toBeFocused()
+
   await page.setViewportSize({ width: 1024, height: 680 })
   await expect(page.getByRole('columnheader', { name: /9 Dec/ })).toBeAttached()
   await expect(slot).not.toBeInViewport()

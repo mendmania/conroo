@@ -1,9 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
+import { useScheduleTarget } from '../composables/useScheduleFocus'
 import type { Category, TimeSlot } from '../domain/timeSlots'
 import { categories } from './categories'
 
-const props = defineProps<{ timeSlot: TimeSlot; compact?: boolean; category?: Category | null }>()
+const props = defineProps<{
+  timeSlot: TimeSlot
+  compact?: boolean
+  category?: Category | null
+  changed?: boolean
+  located?: boolean
+}>()
+defineEmits<{ focusSlot: [id: number | null] }>()
+useScheduleTarget(useTemplateRef('cell'), () => (props.compact ? undefined : props.timeSlot.id))
 const description = computed(() => {
   if (props.compact) return
   const { currentCapacity, maxCapacity } = props.timeSlot
@@ -14,16 +23,22 @@ const description = computed(() => {
 
 <template>
   <span
+    ref="cell"
     class="capacity align-center"
     :class="{
       compact,
+      changed,
+      located,
       subdued: category && category !== timeSlot.category,
       matched: category === timeSlot.category,
     }"
+    :data-slot-id="compact ? undefined : timeSlot.id"
     :data-category="timeSlot.category"
     :style="{ '--tile-color': `rgb(var(--v-theme-tile-${timeSlot.category}))` }"
     :tabindex="compact ? undefined : -1"
     :title="description"
+    @focus="$emit('focusSlot', timeSlot.id)"
+    @blur="$emit('focusSlot', null)"
   >
     <v-icon :icon="categories[timeSlot.category].icon" :color="'category-' + timeSlot.category" />
     <span class="d-sr-only">{{ categories[timeSlot.category].label }} category, </span>

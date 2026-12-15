@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { TIME_ZONE, type Schedule } from '../domain/schedule'
 import { categories } from './categories'
 
@@ -9,6 +9,7 @@ const props = defineProps<{
   latestSlotId: number | null
 }>()
 const interval = defineModel<string>({ required: true })
+const radios = useTemplateRef('radios')
 const selected = computed(() =>
   Math.max(
     0,
@@ -39,11 +40,14 @@ function navigate(event: KeyboardEvent) {
   const columns = getComputedStyle(group).gridTemplateColumns.split(' ').length
   const step = count > columns ? columns : 1
   const index = selected.value
+  // Wrap within the current column, including a partially filled last row.
+  const first = index % step
+  const last = first + Math.floor((count - 1 - first) / step) * step
   const targets: Record<string, number> = {
     ArrowLeft: (index + count - 1) % count,
     ArrowRight: (index + 1) % count,
-    ArrowUp: (index + count - step) % count,
-    ArrowDown: (index + step) % count,
+    ArrowUp: index === first ? last : index - step,
+    ArrowDown: index === last ? first : index + step,
     Home: 0,
     End: count - 1,
   }
@@ -53,7 +57,7 @@ function navigate(event: KeyboardEvent) {
   if (!option) return
   event.preventDefault()
   interval.value = option.interval
-  group.querySelectorAll('button')[next]?.focus()
+  radios.value?.find((button) => button.value === option.interval)?.focus()
 }
 </script>
 
@@ -62,13 +66,15 @@ function navigate(event: KeyboardEvent) {
     <div
       class="intervals"
       role="radiogroup"
-      aria-label="Time interval (UTC)"
+      :aria-label="`Time interval (${TIME_ZONE})`"
       :style="{ '--count': options.length, '--compact': indicator(5), '--wide': indicator(10) }"
       @keydown="navigate"
     >
       <button
         v-for="(option, index) in options"
         :key="option.interval"
+        ref="radios"
+        :value="option.interval"
         type="button"
         role="radio"
         :aria-label="option.interval"

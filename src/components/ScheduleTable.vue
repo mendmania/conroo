@@ -50,7 +50,7 @@ const guideDay = computed(() =>
     <tbody>
       <tr v-for="row in schedule.rows" :key="row.interval">
         <th scope="row">
-          <TimeButton :interval="row.interval" @click="$emit('compare', row.interval)" />
+          <TimeButton :interval="row.interval" @compare="$emit('compare', $event)" />
         </th>
         <td v-for="day in schedule.days" :key="day.key" :class="{ guide: day.key === guideDay }">
           <span v-if="!row.byDay.has(day.key)" class="missing">
@@ -61,11 +61,10 @@ const guideDay = computed(() =>
             :key="slot.id"
             :time-slot="slot"
             :category="category"
-            :data-slot-id="slot.id"
             class="slot"
-            :class="{ changed: slot.id === highlightedSlotId, located: slot.id === guideId }"
-            @focus="$emit('focusSlot', slot.id)"
-            @blur="$emit('focusSlot', null)"
+            :changed="slot.id === highlightedSlotId"
+            :located="slot.id === guideId"
+            @focus-slot="$emit('focusSlot', $event)"
           />
         </td>
       </tr>
