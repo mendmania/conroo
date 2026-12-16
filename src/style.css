@@ -33,6 +33,7 @@ body,
   --masthead-height: clamp(132px, 20dvh - 12px, 188px);
   --panel-padding: clamp(14px, 1.5vw, 24px);
   --panel-radius: 20px;
+  --panel-shadow: 0 8px 22px #15285909, 0 1px 4px #1519470a;
   --control-size: 44px;
   --toolbar-height: clamp(60px, 9dvh - 6px, 80px);
   --column-height: clamp(42px, 6dvh, 58px);

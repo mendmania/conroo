@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const headers = { 'Access-Control-Allow-Origin': '*' }
 function makeSlot(id: number, day: number, hour: number) {
@@ -79,6 +79,34 @@ test('docked history allows repeated jumps and restores focus on Escape', async 
   await page.keyboard.press('Escape')
   await expect(history).toBeHidden()
   await expect(opener).toBeFocused()
+})
+
+test('history follows the schedule theme while docked and on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const feed = await openSchedule(page)
+  await page.getByRole('button', { name: 'Recent changes' }).click()
+  const history = page.getByRole('complementary', { name: 'Recent changes' })
+  const board = page.locator('.board')
+  const background = (element: Locator) =>
+    element.evaluate((el) => getComputedStyle(el).backgroundColor)
+  const light = await background(board)
+  await expect(history).toHaveCSS('background-color', light)
+
+  feed.send()
+  await expect(history.getByRole('listitem')).toHaveCount(2)
+  const latest = history.getByRole('button', { name: /Latest/ })
+  const lightCard = await background(latest)
+  await page.getByRole('button', { name: 'Dark mode' }).click()
+  await expect(board).not.toHaveCSS('background-color', light)
+  const dark = await background(board)
+  await expect(history).toHaveCSS('background-color', dark)
+  await expect(latest).not.toHaveCSS('background-color', lightCard)
+  await expect(history.getByRole('listitem')).toHaveCount(2)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  const dialog = page.getByRole('dialog', { name: 'Recent changes' })
+  await expect(dialog).toHaveCSS('background-color', dark)
+  await expect(dialog.getByRole('listitem')).toHaveCount(2)
 })
 
 test('hour comparison follows the stream and keeps keyboard selection on resize', async ({

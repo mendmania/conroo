@@ -59,9 +59,9 @@ onBeforeUnmount(() => {
   background: rgb(var(--v-theme-surface));
   border: 0;
   border-radius: var(--panel-radius);
-  box-shadow: 0 18px 70px #070f3524;
 }
 dialog {
+  box-shadow: 0 18px 70px #070f3524;
   position: fixed;
   inset: 0;
   margin: auto;
@@ -74,10 +74,6 @@ dialog::backdrop {
   background: #06082b88;
   backdrop-filter: blur(3px);
 }
-.history {
-  color: #f4f5ff;
-  background: #111740;
-}
 dialog.history {
   width: min(370px, 94vw);
   margin-right: max(16px, calc((100vw - var(--page-max-width)) / 2));
@@ -86,6 +82,7 @@ dialog.history {
 aside {
   position: relative;
   min-width: 0;
+  box-shadow: var(--panel-shadow);
   animation: slide 0.24s ease-out;
 }
 .inner {
@@ -104,11 +101,14 @@ header {
   padding: 14px 18px 12px 24px;
   gap: 10px;
 }
+.history header {
+  min-height: var(--toolbar-height);
+  margin: 0 12px 12px 20px;
+  padding: 0;
+  border-bottom: 1px solid rgb(var(--v-theme-divider));
+}
 header > .v-icon {
   color: rgb(var(--v-theme-primary));
-}
-.history header > .v-icon {
-  color: #78efdd;
 }
 h2 {
   font-size: 21px;
@@ -118,11 +118,11 @@ h2 {
 .history h2 {
   font-size: 19px;
 }
-button:hover {
-  background: #838ab124;
+.history button {
+  color: rgb(var(--v-theme-muted));
 }
-.history button:focus-visible {
-  outline-color: #72f4cf;
+button:hover {
+  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 .content {
   overscroll-behavior: contain;
@@ -131,7 +131,7 @@ button:hover {
 .history .content {
   padding: 0 16px 18px;
   scrollbar-width: thin;
-  scrollbar-color: #536295 transparent;
+  scrollbar-color: rgba(var(--v-theme-muted), 0.45) transparent;
 }
 @keyframes reveal {
   from {

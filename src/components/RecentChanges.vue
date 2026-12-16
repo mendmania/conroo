@@ -15,15 +15,15 @@ function delta(change: LatestChange) {
 </script>
 
 <template>
-  <div v-if="!changes.length" class="empty justify-items-center ga-4">
-    <v-icon :icon="mdiPulse" size="32" />
+  <div v-if="!changes.length" class="empty justify-items-center ga-3">
+    <v-icon :icon="mdiPulse" size="32" color="primary" />
     <p>Waiting for the first change</p>
   </div>
   <template v-else>
-    <p>Choose a change to find its current slot.</p>
+    <p>Select a change to view its slot.</p>
     <ol>
       <li v-for="(change, index) in changes" :key="change.sequence">
-        <button type="button" class="w-100 text-left ga-2" @click="$emit('show', change.slot.id)">
+        <button type="button" class="w-100 text-left ga-1" @click="$emit('show', change.slot.id)">
           <span class="stamp">
             {{ formatClock(change.receivedAt) }} {{ TIME_ZONE }}
             <span v-if="!index">Latest</span>
@@ -35,7 +35,7 @@ function delta(change: LatestChange) {
           <span class="values">
             <v-icon
               :icon="categories[change.previous.category].icon"
-              :class="change.previous.category"
+              :color="'category-' + change.previous.category"
               size="13"
             />
             <span class="d-sr-only">{{ change.previous.category }}</span>
@@ -43,11 +43,13 @@ function delta(change: LatestChange) {
             <v-icon :icon="mdiArrowRight" size="18" /><span class="d-sr-only">to</span>
             <v-icon
               :icon="categories[change.slot.category].icon"
-              :class="change.slot.category"
+              :color="'category-' + change.slot.category"
               size="13"
             />
             <span class="d-sr-only">{{ change.slot.category }}</span>
-            <strong>{{ change.slot.currentCapacity }} / {{ change.slot.maxCapacity }}</strong>
+            <span>
+              <strong>{{ change.slot.currentCapacity }}</strong> / {{ change.slot.maxCapacity }}
+            </span>
             <span class="delta ml-auto">{{ delta(change) }}</span>
           </span>
         </button>
@@ -59,21 +61,20 @@ function delta(change: LatestChange) {
 
 <style scoped>
 p {
-  color: #bbc6e8;
+  color: rgb(var(--v-theme-muted));
   font-size: 13px;
-  margin: 0 4px 14px;
+  margin: 0 4px 12px;
   line-height: 1.45;
 }
 .empty {
   display: grid;
   margin-top: 12vh;
-  color: #7afbe5;
 }
 ol {
   list-style: none;
   display: grid;
-  gap: 10px;
-  margin: 4px 4px 16px;
+  gap: 8px;
+  margin: 6px 4px 14px;
 }
 li {
   animation: arrive 270ms ease-out;
@@ -86,69 +87,58 @@ li {
 }
 button {
   display: grid;
-  background: #1c2451;
-  border: 1px solid #384174;
-  border-radius: 14px;
-  padding: 13px 15px;
+  border: 1px solid rgb(var(--v-theme-divider));
+  border-radius: 12px;
+  padding: 10px 13px;
   font-size: 15px;
   font-weight: 700;
-  transition: background 0.18s;
+  transition:
+    background-color 180ms,
+    border-color 180ms;
 }
 li:first-child button {
-  border-color: #62d8ca;
-  background: #202b63;
+  border-color: rgba(var(--v-theme-primary), 0.5);
+  background: rgb(var(--v-theme-guide));
 }
 li button:hover {
-  background: #29356a;
-}
-li button:focus-visible {
-  outline-color: #80ffe9;
+  background: rgb(var(--v-theme-accent-soft));
+  border-color: rgb(var(--v-theme-primary));
 }
 .stamp,
 .values {
   display: flex;
   align-items: center;
   gap: 7px;
+  color: rgb(var(--v-theme-muted));
 }
 .stamp {
-  color: #bfcbed;
   font-size: 12px;
-  min-height: 21px;
+  min-height: 20px;
 }
 .stamp span {
-  background: #89ffdc1a;
-  color: #80ffe2;
-  border-radius: 6px;
-  padding: 2px 7px;
+  background: rgba(var(--v-theme-primary), 0.1);
+  color: rgb(var(--v-theme-primary));
+  border-radius: 20px;
+  padding: 1px 7px;
   font-size: 11px;
 }
 .location {
   font-weight: 800;
 }
 .values {
-  border-top: 1px solid #ffffff1c;
-  padding-top: 9px;
-  color: #c3cce9;
+  white-space: nowrap;
+  font-size: 14px;
 }
 .values strong {
-  color: #fff;
+  color: rgb(var(--v-theme-on-surface));
   font-size: 17px;
   font-weight: 800;
 }
-.green {
-  color: #56e4c0;
-}
-.yellow {
-  color: #ffcc60;
-}
-.red {
-  color: #ff829d;
-}
 .delta {
-  font-size: 13px;
-  background: #ffffff13;
-  border-radius: 7px;
-  color: #fff;
-  padding: 2px 8px;
+  font-size: 12px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  border-radius: 6px;
+  color: rgb(var(--v-theme-on-surface));
+  padding: 2px 7px;
 }
 </style>

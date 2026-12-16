@@ -53,9 +53,7 @@ const { mdAndUp } = useDisplay()
   padding: 0 var(--panel-padding) var(--panel-padding);
   background: rgb(var(--v-theme-surface));
   border-radius: var(--panel-radius);
-  box-shadow:
-    0 8px 22px #15285909,
-    0 1px 4px #1519470a;
+  box-shadow: var(--panel-shadow);
 }
 
 .loading :deep(.v-skeleton-loader__heading) {
