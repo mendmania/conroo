@@ -10,6 +10,10 @@ html {
   overflow-y: auto;
 }
 
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 body,
 .v-application {
   font-family: Manrope, sans-serif;
@@ -21,4 +25,90 @@ body,
   text-transform: none;
   letter-spacing: normal;
   font-weight: 700;
+}
+
+:root {
+  --page-max-width: 1760px;
+  --gutter: clamp(20px, 3.4vw, 64px);
+  --masthead-height: clamp(132px, 20dvh - 12px, 188px);
+  --panel-padding: clamp(14px, 1.5vw, 24px);
+  --panel-radius: 20px;
+  --panel-shadow: 0 8px 22px #15285909, 0 1px 4px #1519470a;
+  --control-size: 44px;
+  --toolbar-height: clamp(60px, 9dvh - 6px, 80px);
+  --column-height: clamp(42px, 6dvh, 58px);
+  --bottom-gap: clamp(14px, 3dvh, 36px);
+  --cell-gap: 8px;
+  --cell-radius: 9px;
+}
+
+.v-application .page-width {
+  width: min(100%, var(--page-max-width));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.v-main.page-width {
+  transition: none;
+  padding-bottom: var(--bottom-gap);
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: var(--control-size);
+  height: var(--control-size);
+  border-radius: 50%;
+}
+
+.schedule-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 12px;
+  border: 1px solid rgb(var(--v-theme-divider));
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.schedule-button[aria-pressed='true'],
+.schedule-button[aria-expanded='true'],
+.schedule-button:not([aria-pressed]):hover {
+  background: rgb(var(--v-theme-accent-soft));
+  color: rgb(var(--v-theme-primary));
+}
+
+.v-application button:focus-visible {
+  outline: 3px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
+@media (max-width: 1199px) {
+  :root {
+    --gutter: 18px;
+    --cell-gap: 6px;
+  }
+}
+
+@media (max-width: 959.98px) {
+  :root {
+    --masthead-height: clamp(124px, 16dvh, 156px);
+    --gutter: clamp(8px, 3vw, 24px);
+    --panel-padding: clamp(10px, 3.6vw, 20px);
+    --bottom-gap: 12px;
+  }
+
+  .v-application .page-width {
+    max-width: 760px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-application *,
+  .v-application *::before,
+  .v-application *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
 }
